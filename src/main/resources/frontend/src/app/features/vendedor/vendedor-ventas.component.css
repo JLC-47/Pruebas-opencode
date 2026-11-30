@@ -1,21 +1,13 @@
-.tarjetas {
-  display: grid;
-  gap: 1rem;
+.table tbody td:last-child {
+  text-align: right;
 }
 
-.tarjeta {
-  display: grid;
-  gap: 0.35rem;
+.table tbody tr {
+  transition:
+    background 220ms ease,
+    transform 240ms var(--ease-silk);
 }
 
-.tarjeta strong {
-  color: var(--color-primary);
-  font-size: 1.7rem;
-  letter-spacing: -0.02em;
-}
-
-@media (min-width: 640px) {
-  .tarjetas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.table tbody tr:hover {
+  background: rgb(2 132 199 / 6%);
 }

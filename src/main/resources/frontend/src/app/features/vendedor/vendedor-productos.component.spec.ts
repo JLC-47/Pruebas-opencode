@@ -69,6 +69,22 @@ describe('VendedorProductosComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Laptop gamer');
   });
 
+  it('calcula metricas de stock y filtra el catalogo', async () => {
+    const { fixture, componente } = await configurar();
+    fixture.detectChanges();
+
+    expect(componente.stockBajo()).toBe(1);
+    expect(componente.agotados()).toBe(0);
+    expect(componente.valorInventario()).toBe(7500000);
+    expect(componente.porcentajeStock(producto)).toBe(100);
+
+    componente.onBusqueda('tecnologia');
+    expect(componente.productosFiltrados()).toEqual([producto]);
+
+    componente.onBusqueda('sin coincidencias');
+    expect(componente.productosFiltrados()).toEqual([]);
+  });
+
   it('elimina un producto propio tras confirmacion', async () => {
     const { fixture, componente } = await configurar();
     fixture.detectChanges();

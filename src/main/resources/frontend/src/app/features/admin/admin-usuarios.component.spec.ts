@@ -56,6 +56,19 @@ describe('AdminUsuariosComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('vendedor');
   });
 
+  it('filtra usuarios y calcula metricas del panel', async () => {
+    const { fixture, componente } = await configurar();
+    fixture.detectChanges();
+
+    expect(componente.totalActivos()).toBe(2);
+    expect(componente.totalAdmins()).toBe(1);
+    expect(componente.totalVendedores()).toBe(1);
+
+    componente.onBusqueda('vendedor');
+
+    expect(componente.usuariosFiltrados().map((usuario) => usuario.username)).toEqual(['vendedor']);
+  });
+
   it('crea un usuario con el rol indicado', async () => {
     const { fixture, componente } = await configurar();
     fixture.detectChanges();

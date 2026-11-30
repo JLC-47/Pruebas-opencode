@@ -22,10 +22,25 @@
   gap: 0.15rem;
   border-left: 3px solid var(--color-primary);
   padding-left: 0.75rem;
+  transition: transform 260ms var(--ease-silk);
+}
+
+.roles-list li:hover {
+  transform: translateX(4px);
 }
 
 .roles-list small {
   color: var(--color-muted);
+}
+
+.roles-list strong {
+  letter-spacing: 0.02em;
+}
+
+.roles-list li {
+  border-radius: 0 0.65rem 0.65rem 0;
+  background: linear-gradient(90deg, rgb(148 163 184 / 8%), transparent 70%);
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
 }
 
 .checkbox {

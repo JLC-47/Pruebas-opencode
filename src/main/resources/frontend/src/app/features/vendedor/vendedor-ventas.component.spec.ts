@@ -45,6 +45,13 @@ describe('VendedorVentasComponent', () => {
     expect(texto).toContain('Unidades');
   });
 
+  it('calcula el ticket promedio por pedido', async () => {
+    const { fixture, componente } = await configurar();
+    fixture.detectChanges();
+
+    expect(componente.ticketPromedio()).toBe(52000);
+  });
+
   it('muestra el error cuando falla la consulta', async () => {
     const { fixture, componente, vendedorMock } = await configurar();
     vendedorMock.obtenerVentas.mockReturnValue(throwError(() => new Error('Sin acceso')));

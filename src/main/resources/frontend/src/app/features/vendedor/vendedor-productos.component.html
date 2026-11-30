@@ -18,48 +18,134 @@
   @if (cargando()) {
     <div class="state-box">Cargando tus productos...</div>
   } @else {
-    <div class="resumen">
-      <strong>{{ total() }}</strong>
-      <span>producto(s) en tu catalogo</span>
+    <div class="panel-stats">
+      <article class="stat-card">
+        <span class="stat-label">Productos</span>
+        @for (valor of [total()]; track valor) {
+          <strong class="stat-value stat-value-reveal">{{ valor }}</strong>
+        }
+        <span class="stat-hint">En tu catalogo</span>
+      </article>
+      <article class="stat-card accent-amber">
+        <span class="stat-label">Stock bajo</span>
+        @for (valor of [stockBajo()]; track valor) {
+          <strong class="stat-value stat-value-reveal">{{ valor }}</strong>
+        }
+        <span class="stat-hint">5 unidades o menos</span>
+      </article>
+      <article class="stat-card accent-violet">
+        <span class="stat-label">Agotados</span>
+        @for (valor of [agotados()]; track valor) {
+          <strong class="stat-value stat-value-reveal">{{ valor }}</strong>
+        }
+        <span class="stat-hint">Sin unidades disponibles</span>
+      </article>
+      <article class="stat-card accent-emerald">
+        <span class="stat-label">Valor inventario</span>
+        @for (valor of [valorInventario()]; track valor) {
+          <strong class="stat-value stat-value-reveal">
+            {{ valor | currency: 'COP' : 'symbol' : '1.0-0' }}
+          </strong>
+        }
+        <span class="stat-hint">Precio por unidades disponibles</span>
+      </article>
     </div>
 
-    <div class="table-wrapper">
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Producto</th>
-            <th>Precio</th>
-            <th>Stock</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (producto of productos(); track producto.id) {
+    <section class="panel-section">
+      <div class="section-heading">
+        <h2>Tu catalogo</h2>
+        <span class="count-note">
+          {{ productosFiltrados().length }} de {{ productos().length }} productos
+        </span>
+      </div>
+
+      <div class="filter-bar">
+        <div class="search-field">
+          <svg
+            class="search-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.6-3.6" />
+          </svg>
+          <input
+            class="input"
+            type="search"
+            placeholder="Buscar producto o categoria..."
+            aria-label="Buscar producto"
+            [value]="busqueda()"
+            (input)="onBusqueda($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
             <tr>
-              <td>
-                <strong>{{ producto.nombre }}</strong>
-                @if (producto.categoria) {
-                  <small class="muted block">{{ producto.categoria }}</small>
-                }
-              </td>
-              <td>{{ producto.precio | currency: 'COP' : 'symbol' : '1.0-0' }}</td>
-              <td>{{ estadoStock(producto) }}</td>
-              <td>
-                <a class="btn btn-sm" [routerLink]="['/productos', producto.id, 'editar']"
-                  >Editar</a
-                >
-                <button class="btn btn-sm btn-danger" type="button" (click)="eliminar(producto)">
-                  Eliminar
-                </button>
-              </td>
+              <th>Producto</th>
+              <th>Precio</th>
+              <th>Stock</th>
+              <th>Acciones</th>
             </tr>
-          } @empty {
-            <tr>
-              <td colspan="4" class="muted">Todavia no has publicado productos.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (producto of productosFiltrados(); track producto.id) {
+              <tr>
+                <td>
+                  <div class="cell-user">
+                    <span class="table-avatar">{{ inicial(producto.nombre) }}</span>
+                    <span>
+                      <strong>{{ producto.nombre }}</strong>
+                      @if (producto.categoria) {
+                        <small class="muted block">{{ producto.categoria }}</small>
+                      }
+                    </span>
+                  </div>
+                </td>
+                <td>{{ producto.precio | currency: 'COP' : 'symbol' : '1.0-0' }}</td>
+                <td>
+                  <div class="stock-cell">
+                    <span
+                      class="stock-badge"
+                      [class.stock-ok]="nivelStock(producto) === 'ok'"
+                      [class.stock-low]="nivelStock(producto) === 'low'"
+                      [class.stock-out]="nivelStock(producto) === 'out'"
+                    >
+                      {{ estadoStock(producto) }}
+                    </span>
+                    <span class="stock-track">
+                      <span
+                        class="stock-fill"
+                        [class.low]="nivelStock(producto) === 'low'"
+                        [class.out]="nivelStock(producto) === 'out'"
+                        [style.width.%]="porcentajeStock(producto)"
+                      ></span>
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <a class="btn btn-sm" [routerLink]="['/productos', producto.id, 'editar']">
+                    Editar
+                  </a>
+                  <button class="btn btn-sm btn-danger" type="button" (click)="eliminar(producto)">
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="muted">No hay productos que coincidan con la busqueda.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
   }
 </section>

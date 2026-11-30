@@ -28,8 +28,8 @@
     </div>
   } @else {
     <div class="order-list">
-      @for (compra of compras(); track compra.id) {
-        <article class="order-card">
+      @for (compra of compras(); track compra.id; let i = $index) {
+        <article class="order-card" [style.animation-delay.ms]="i * 70">
           <header>
             <div>
               <span class="order-number">Pedido #{{ compra.id }}</span>

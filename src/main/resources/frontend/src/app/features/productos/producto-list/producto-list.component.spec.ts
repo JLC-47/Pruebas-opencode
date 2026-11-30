@@ -6,6 +6,7 @@ import { PageResponse, Producto } from '../../../core/models/producto.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { CartService } from '../../../core/services/cart.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
+import { FavoritosService } from '../../../core/services/favoritos.service';
 import { HistorialBusquedaService } from '../../../core/services/historial-busqueda.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ProductoService } from '../../../core/services/producto.service';
@@ -40,6 +41,7 @@ const pagina: PageResponse<Producto> = {
 
 const servicioMock = {
   listar: vi.fn(),
+  obtener: vi.fn(),
   eliminar: vi.fn(),
 };
 
@@ -69,9 +71,20 @@ const historialMock = {
   limpiar: vi.fn(),
 };
 
+const favoritosMock = {
+  ids: signal<number[]>([]),
+  cantidad: signal(0),
+  esFavorito: vi.fn(() => false),
+  alternar: vi.fn(() => true),
+  agregar: vi.fn(),
+  quitar: vi.fn(),
+  limpiar: vi.fn(),
+};
+
 describe('ProductoListComponent', () => {
   beforeEach(async () => {
     servicioMock.listar.mockReset().mockReturnValue(of(pagina));
+    servicioMock.obtener.mockReset().mockReturnValue(of(pagina.content[0]));
     servicioMock.eliminar.mockReset().mockReturnValue(of(void 0));
     cartMock.agregar.mockReset().mockReturnValue(true);
     notificationMock.exito.mockReset();
@@ -82,6 +95,10 @@ describe('ProductoListComponent', () => {
     historialMock.registrar.mockReset();
     historialMock.quitar.mockReset();
     historialMock.limpiar.mockReset();
+    favoritosMock.ids.set([]);
+    favoritosMock.cantidad.set(0);
+    favoritosMock.esFavorito.mockReset().mockReturnValue(false);
+    favoritosMock.alternar.mockReset().mockReturnValue(true);
     authMock.esAdmin.set(true);
     authMock.esVendedor.set(false);
 
@@ -95,6 +112,7 @@ describe('ProductoListComponent', () => {
         { provide: NotificationService, useValue: notificationMock },
         { provide: ConfirmDialogService, useValue: confirmDialogMock },
         { provide: HistorialBusquedaService, useValue: historialMock },
+        { provide: FavoritosService, useValue: favoritosMock },
       ],
     }).compileComponents();
   });
@@ -279,6 +297,40 @@ describe('ProductoListComponent', () => {
     buscador.dispatchEvent(new Event('change'));
 
     expect(historialMock.registrar).toHaveBeenCalledWith('Laptop');
+  });
+
+  it('alterna un favorito y filtra el catalogo', () => {
+    favoritosMock.esFavorito.mockImplementation((id: number) => id === 1);
+    favoritosMock.alternar.mockReturnValue(false);
+    const fixture = TestBed.createComponent(ProductoListComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.alternarFavorito(pagina.content[0]);
+    expect(favoritosMock.alternar).toHaveBeenCalledWith(1);
+    expect(notificationMock.info).toHaveBeenCalledWith(
+      'Quitado de favoritos',
+      expect.stringContaining('Laptop'),
+    );
+
+    fixture.componentInstance.cambiarFavoritos();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.productosVisibles()).toEqual([pagina.content[0]]);
+  });
+
+  it('abre la vista rápida consultando el detalle del producto', () => {
+    const fixture = TestBed.createComponent(ProductoListComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.verDetalle(pagina.content[0]);
+    fixture.detectChanges();
+
+    expect(servicioMock.obtener).toHaveBeenCalledWith(1);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.detail-panel')).not.toBeNull();
+
+    fixture.componentInstance.cerrarDetalle();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.detail-panel')).toBeNull();
   });
 
   it('limpia el historial y notifica al usuario', () => {

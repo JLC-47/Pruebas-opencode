@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -32,6 +33,35 @@ export class VendedorProductosComponent implements OnInit {
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
   readonly total = signal(0);
+  readonly busqueda = signal('');
+
+  readonly productosFiltrados = computed(() => {
+    const termino = this.busqueda().trim().toLowerCase();
+    if (!termino) {
+      return this.productos();
+    }
+    return this.productos().filter(
+      (producto) =>
+        producto.nombre.toLowerCase().includes(termino) ||
+        (producto.categoria ?? '').toLowerCase().includes(termino),
+    );
+  });
+
+  readonly stockBajo = computed(
+    () => this.productos().filter((producto) => producto.stock > 0 && producto.stock <= 5).length,
+  );
+
+  readonly agotados = computed(
+    () => this.productos().filter((producto) => producto.stock <= 0).length,
+  );
+
+  readonly valorInventario = computed(() =>
+    this.productos().reduce((total, producto) => total + producto.precio * producto.stock, 0),
+  );
+
+  readonly stockMaximo = computed(() =>
+    Math.max(1, ...this.productos().map((producto) => producto.stock)),
+  );
 
   ngOnInit(): void {
     this.cargar();
@@ -90,5 +120,24 @@ export class VendedorProductosComponent implements OnInit {
       return 'Agotado';
     }
     return producto.stock <= 5 ? `Ultimas ${producto.stock}` : `${producto.stock} unidades`;
+  }
+
+  onBusqueda(valor: string): void {
+    this.busqueda.set(valor);
+  }
+
+  inicial(nombre: string): string {
+    return nombre.charAt(0).toUpperCase();
+  }
+
+  nivelStock(producto: Producto): 'ok' | 'low' | 'out' {
+    if (producto.stock <= 0) {
+      return 'out';
+    }
+    return producto.stock <= 5 ? 'low' : 'ok';
+  }
+
+  porcentajeStock(producto: Producto): number {
+    return Math.round((producto.stock / this.stockMaximo()) * 100);
   }
 }

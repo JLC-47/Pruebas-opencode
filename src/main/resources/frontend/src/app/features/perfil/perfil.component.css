@@ -65,9 +65,38 @@
   font-weight: 600;
 }
 
+.profile-hero .avatar-grande {
+  width: 5.5rem;
+  height: 5.5rem;
+  border-color: rgb(255 255 255 / 35%);
+  box-shadow: 0 12px 28px rgb(2 6 23 / 35%);
+}
+
+.profile-hero .roles {
+  gap: 0.35rem;
+}
+
+.profile-hero .rol {
+  background: rgb(255 255 255 / 14%);
+  color: #f8fafc;
+}
+
+.field > .segmented {
+  margin-top: 0.15rem;
+}
+
+.password-line {
+  min-height: 1.2rem;
+}
+
+.bio {
+  border-left: 3px solid var(--color-primary);
+  padding-left: 0.75rem;
+}
+
 @media (min-width: 860px) {
   .perfil-layout {
-    grid-template-columns: 18rem minmax(0, 1fr);
+    grid-template-columns: 20rem minmax(0, 1fr);
     align-items: start;
   }
 }

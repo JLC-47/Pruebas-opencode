@@ -4,11 +4,16 @@ import { signal } from '@angular/core';
 import { App } from './app';
 import { AuthService } from './core/services/auth.service';
 import { CartService } from './core/services/cart.service';
+import { ThemeService } from './core/services/theme.service';
 
 describe('App', () => {
   const authMock = {
     autenticado: signal(true),
-    usuario: signal({ id: 1, username: 'admin', roles: ['ADMIN'] }),
+    usuario: signal<{ id: number; username: string; roles: string[]; tema?: string }>({
+      id: 1,
+      username: 'admin',
+      roles: ['ADMIN'],
+    }),
     roles: signal(['ADMIN']),
     esAdmin: signal(true),
     esVendedor: signal(false),
@@ -20,13 +25,21 @@ describe('App', () => {
     limpiar: vi.fn(),
   };
 
+  const themeMock = {
+    aplicarPreferencia: vi.fn(),
+    establecerPreferencia: vi.fn(),
+  };
+
   beforeEach(async () => {
     authMock.autenticado.set(true);
+    authMock.usuario.set({ id: 1, username: 'admin', roles: ['ADMIN'] });
     authMock.esAdmin.set(true);
     authMock.esVendedor.set(false);
     authMock.cerrarSesion.mockReset();
     cartMock.cantidadTotal.set(2);
     cartMock.limpiar.mockReset();
+    themeMock.aplicarPreferencia.mockReset();
+    themeMock.establecerPreferencia.mockReset();
 
     await TestBed.configureTestingModule({
       imports: [App],
@@ -34,6 +47,7 @@ describe('App', () => {
         provideRouter([]),
         { provide: AuthService, useValue: authMock },
         { provide: CartService, useValue: cartMock },
+        { provide: ThemeService, useValue: themeMock },
       ],
     }).compileComponents();
   });
@@ -85,6 +99,15 @@ describe('App', () => {
     const nav = (fixture.nativeElement as HTMLElement).querySelector('.app-nav')?.textContent ?? '';
     expect(nav).toContain('Panel vendedor');
     expect(nav).not.toContain('Panel admin');
+  });
+
+  it('sincroniza el tema guardado en la sesion', () => {
+    authMock.usuario.set({ id: 1, username: 'admin', roles: ['ADMIN'], tema: 'oscuro' });
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    expect(themeMock.aplicarPreferencia).toHaveBeenCalledWith('oscuro');
   });
 
   it('muestra el enlace de login cuando no hay sesion', () => {

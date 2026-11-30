@@ -5,7 +5,12 @@
       <h1>Mis ventas</h1>
       <p class="muted">Resumen de pedidos que incluyen productos de tu catalogo.</p>
     </div>
-    <a class="btn" routerLink="/vendedor/productos">Volver a mis productos</a>
+    <div class="header-actions">
+      @if (resumen()?.ventas?.length) {
+        <button class="btn btn-sm" type="button" (click)="exportarCsv()">Exportar CSV</button>
+      }
+      <a class="btn" routerLink="/vendedor/productos">Volver a mis productos</a>
+    </div>
   </header>
 
   @if (error()) {
@@ -15,50 +20,88 @@
   @if (cargando()) {
     <div class="state-box">Calculando tus ventas...</div>
   } @else if (resumen(); as datos) {
-    <div class="tarjetas">
-      <div class="card tarjeta">
-        <span class="muted">Total vendido</span>
-        <strong>{{ datos.totalVendido | currency: 'COP' : 'symbol' : '1.0-0' }}</strong>
-      </div>
-      <div class="card tarjeta">
-        <span class="muted">Unidades</span>
-        <strong>{{ datos.unidadesVendidas }}</strong>
-      </div>
-      <div class="card tarjeta">
-        <span class="muted">Pedidos</span>
-        <strong>{{ datos.pedidos }}</strong>
-      </div>
+    <div class="panel-stats">
+      <article class="stat-card">
+        <span class="stat-label">Total vendido</span>
+        @for (valor of [datos.totalVendido]; track valor) {
+          <strong class="stat-value stat-value-reveal">
+            {{ valor | currency: 'COP' : 'symbol' : '1.0-0' }}
+          </strong>
+        }
+        <span class="stat-hint">Ingresos de tus productos</span>
+      </article>
+      <article class="stat-card accent-emerald">
+        <span class="stat-label">Unidades</span>
+        @for (valor of [datos.unidadesVendidas]; track valor) {
+          <strong class="stat-value stat-value-reveal">{{ valor }}</strong>
+        }
+        <span class="stat-hint">Productos vendidos</span>
+      </article>
+      <article class="stat-card accent-violet">
+        <span class="stat-label">Pedidos</span>
+        @for (valor of [datos.pedidos]; track valor) {
+          <strong class="stat-value stat-value-reveal">{{ valor }}</strong>
+        }
+        <span class="stat-hint">Compras que te incluyen</span>
+      </article>
+      <article class="stat-card accent-amber">
+        <span class="stat-label">Ticket promedio</span>
+        @for (valor of [ticketPromedio()]; track valor) {
+          <strong class="stat-value stat-value-reveal">
+            {{ valor | currency: 'COP' : 'symbol' : '1.0-0' }}
+          </strong>
+        }
+        <span class="stat-hint">Venta media por pedido</span>
+      </article>
     </div>
 
-    <div class="table-wrapper">
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Fecha</th>
-            <th>Pedido</th>
-            <th>Comprador</th>
-            <th>Producto</th>
-            <th>Cantidad</th>
-            <th>Subtotal</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (venta of datos.ventas; track venta.compraId) {
+    <section class="panel-section">
+      <div class="section-heading">
+        <h2>Detalle de ventas</h2>
+        <span class="count-note">{{ datos.ventas.length }} movimiento(s)</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
             <tr>
-              <td>{{ venta.fecha | date: 'short' }}</td>
-              <td>#{{ venta.compraId }}</td>
-              <td>{{ venta.comprador }}</td>
-              <td>{{ venta.producto }}</td>
-              <td>{{ venta.cantidad }}</td>
-              <td>{{ venta.subtotal | currency: 'COP' : 'symbol' : '1.0-0' }}</td>
+              <th>Fecha</th>
+              <th>Pedido</th>
+              <th>Comprador</th>
+              <th>Producto</th>
+              <th>Cantidad</th>
+              <th>Subtotal</th>
             </tr>
-          } @empty {
-            <tr>
-              <td colspan="6" class="muted">Aun no registras ventas.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (venta of datos.ventas; track venta.compraId) {
+              <tr>
+                <td>{{ venta.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  <span class="order-tag">#{{ venta.compraId }}</span>
+                </td>
+                <td>
+                  <div class="cell-user">
+                    <span class="table-avatar">{{ venta.comprador.charAt(0).toUpperCase() }}</span>
+                    <span>{{ venta.comprador }}</span>
+                  </div>
+                </td>
+                <td>{{ venta.producto }}</td>
+                <td>
+                  <span class="quantity-tag">{{ venta.cantidad }}</span>
+                </td>
+                <td>
+                  <strong>{{ venta.subtotal | currency: 'COP' : 'symbol' : '1.0-0' }}</strong>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="muted">Aun no registras ventas.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
   }
 </section>

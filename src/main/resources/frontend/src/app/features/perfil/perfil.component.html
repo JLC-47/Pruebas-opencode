@@ -5,7 +5,12 @@
       <h1>Mi perfil</h1>
       <p class="muted">Consulta y personaliza tus datos, tu apariencia y tus notificaciones.</p>
     </div>
-    <a class="btn" routerLink="/productos">Volver al catalogo</a>
+    <div class="header-actions">
+      @if (form.dirty) {
+        <span class="unsaved-badge">Cambios sin guardar</span>
+      }
+      <a class="btn" routerLink="/productos">Volver al catalogo</a>
+    </div>
   </header>
 
   @if (error()) {
@@ -17,35 +22,56 @@
   } @else {
     <div class="perfil-layout">
       <aside class="card perfil-resumen">
-        @if (form.controls.avatarUrl.value) {
-          <img
-            class="avatar-grande"
-            [src]="form.controls.avatarUrl.value"
-            alt="Avatar del perfil"
-          />
-        } @else {
-          <div class="avatar-grande avatar-inicial">{{ avatarTexto() }}</div>
-        }
-        <h2>{{ form.controls.nombre.value || perfil()?.username }}</h2>
-        <p class="muted">{{ perfil()?.username }}</p>
-        <div class="roles">
-          @for (rol of perfil()?.roles ?? []; track rol) {
-            <span class="rol">{{ rol }}</span>
+        <div class="profile-hero">
+          @if (form.controls.avatarUrl.value) {
+            <div class="avatar-ring">
+              <img
+                class="avatar-grande"
+                [src]="form.controls.avatarUrl.value"
+                alt="Avatar del perfil"
+              />
+            </div>
+          } @else {
+            <div class="avatar-ring">
+              <div class="avatar-grande avatar-inicial">{{ avatarTexto() }}</div>
+            </div>
           }
+          <h2>{{ form.controls.nombre.value || perfil()?.username }}</h2>
+          <p class="muted">{{ perfil()?.username }}</p>
+          <div class="roles">
+            @for (rol of perfil()?.roles ?? []; track rol) {
+              <span class="rol">{{ rol }}</span>
+            }
+          </div>
+          <p class="muted small">
+            <span class="live-dot"></span>
+            Miembro {{ perfil()?.enabled ? 'activo' : 'inactivo' }}
+          </p>
         </div>
+
         @if (perfil()?.bio) {
           <p class="bio">{{ perfil()?.bio }}</p>
         }
-        <p class="muted small">
-          Miembro {{ perfil()?.enabled ? 'activo' : 'inactivo' }} · Idioma
-          {{ form.controls.idioma.value === 'es' ? 'espanol' : 'ingles' }}
-        </p>
+
+        <div class="profile-chips">
+          <span class="profile-chip">Tema: {{ etiquetaTema(form.controls.tema.value) }}</span>
+          <span class="profile-chip">
+            Idioma: {{ form.controls.idioma.value === 'es' ? 'Espanol' : 'English' }}
+          </span>
+          <span class="profile-chip">
+            Notificaciones:
+            {{ form.controls.notificacionesActivas.value ? 'Activas' : 'Silenciadas' }}
+          </span>
+        </div>
       </aside>
 
       <form class="card form" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
-        <div>
-          <h2>Datos personales</h2>
-          <p class="muted">Asi te veran otros usuarios dentro de la aplicacion.</p>
+        <div class="section-heading">
+          <div>
+            <h2>Datos personales</h2>
+            <p class="muted">Asi te veran otros usuarios dentro de la aplicacion.</p>
+          </div>
+          <span class="count-note">{{ form.controls.bio.value.length }}/300</span>
         </div>
 
         <label class="field">
@@ -83,32 +109,53 @@
           }
         </label>
 
-        <div class="grid-2">
-          <label class="field">
-            <span>Tema</span>
-            <select class="input" formControlName="tema">
-              @for (tema of temas; track tema) {
-                <option [value]="tema">{{ tema }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="field">
-            <span>Idioma</span>
-            <select class="input" formControlName="idioma">
-              <option value="es">Espanol</option>
-              <option value="en">English</option>
-            </select>
-          </label>
+        <div class="section-heading">
+          <div>
+            <h2>Preferencias</h2>
+            <p class="muted">Personaliza como se ve y se comporta la aplicacion.</p>
+          </div>
         </div>
 
-        <label class="checkbox">
+        <div class="field">
+          <span>Tema</span>
+          <div class="segmented" role="radiogroup" aria-label="Tema">
+            @for (tema of temas; track tema) {
+              <label class="segmented-option">
+                <input type="radio" formControlName="tema" [value]="tema" />
+                <span>{{ etiquetaTema(tema) }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Idioma</span>
+          <div class="segmented" role="radiogroup" aria-label="Idioma">
+            @for (idioma of idiomas; track idioma) {
+              <label class="segmented-option">
+                <input type="radio" formControlName="idioma" [value]="idioma" />
+                <span>{{ idioma === 'es' ? 'Espanol' : 'English' }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <label class="toggle">
           <input type="checkbox" formControlName="notificacionesActivas" />
+          <span class="toggle-track" aria-hidden="true"></span>
           <span>Recibir notificaciones de la aplicacion</span>
         </label>
 
         <div class="form-actions">
-          <button class="btn btn-primary" type="submit" [disabled]="guardando()">
+          <button
+            class="btn"
+            type="button"
+            [disabled]="!form.dirty || guardando()"
+            (click)="descartarCambios()"
+          >
+            Descartar cambios
+          </button>
+          <button class="btn btn-primary" type="submit" [disabled]="guardando() || !form.dirty">
             {{ guardando() ? 'Guardando...' : 'Guardar perfil' }}
           </button>
         </div>
@@ -116,9 +163,11 @@
     </div>
 
     <form class="card form" [formGroup]="passwordForm" (ngSubmit)="cambiarContrasena()" novalidate>
-      <div>
-        <h2>Cambiar contrasena</h2>
-        <p class="muted">Usa al menos 8 caracteres para proteger tu cuenta.</p>
+      <div class="section-heading">
+        <div>
+          <h2>Cambiar contrasena</h2>
+          <p class="muted">Usa al menos 8 caracteres para proteger tu cuenta.</p>
+        </div>
       </div>
 
       <div class="grid-2">
@@ -126,10 +175,15 @@
           <span>Contrasena actual</span>
           <input
             class="input"
-            type="password"
+            [type]="verContrasenaActual() ? 'text' : 'password'"
             formControlName="contrasenaActual"
             autocomplete="current-password"
           />
+          <span class="password-line">
+            <button class="reveal-btn" type="button" (click)="alternarContrasena('actual')">
+              {{ verContrasenaActual() ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </span>
           @if (
             passwordForm.controls.contrasenaActual.touched &&
             passwordForm.controls.contrasenaActual.invalid
@@ -142,10 +196,15 @@
           <span>Nueva contrasena</span>
           <input
             class="input"
-            type="password"
+            [type]="verContrasenaNueva() ? 'text' : 'password'"
             formControlName="contrasenaNueva"
             autocomplete="new-password"
           />
+          <span class="password-line">
+            <button class="reveal-btn" type="button" (click)="alternarContrasena('nueva')">
+              {{ verContrasenaNueva() ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </span>
           @if (
             passwordForm.controls.contrasenaNueva.touched &&
             passwordForm.controls.contrasenaNueva.invalid
@@ -153,6 +212,15 @@
             <small class="error-text">Debe tener entre 8 y 72 caracteres.</small>
           }
         </label>
+      </div>
+
+      <div class="strength">
+        <div class="strength-bars">
+          @for (nivel of [1, 2, 3, 4]; track nivel) {
+            <span class="strength-bar" [class.on]="nivel <= fuerzaContrasena()"></span>
+          }
+        </div>
+        <span class="strength-label">Seguridad: {{ etiquetaFuerza() }}</span>
       </div>
 
       <div class="form-actions">

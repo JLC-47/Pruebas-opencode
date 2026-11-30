@@ -92,6 +92,11 @@
   min-width: 1.8rem;
   text-align: center;
   font-weight: 700;
+  transition: transform 240ms var(--ease-spring);
+}
+
+.cart-item:hover .quantity span {
+  transform: scale(1.08);
 }
 
 .subtotal {

@@ -14,6 +14,7 @@ import { Perfil, PerfilRequest } from '../../core/models/perfil.model';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { PerfilService } from '../../core/services/perfil.service';
+import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   selector: 'app-perfil',
@@ -27,6 +28,7 @@ export class PerfilComponent implements OnInit {
   private readonly perfilService = inject(PerfilService);
   private readonly auth = inject(AuthService);
   private readonly notification = inject(NotificationService);
+  private readonly theme = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly temas = ['claro', 'oscuro', 'sistema'];
@@ -51,8 +53,13 @@ export class PerfilComponent implements OnInit {
   readonly guardandoPassword = signal(false);
   readonly error = signal<string | null>(null);
   readonly perfil = signal<Perfil | null>(null);
+  readonly verContrasenaActual = signal(false);
+  readonly verContrasenaNueva = signal(false);
 
   ngOnInit(): void {
+    this.form.controls.tema.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((tema) => this.theme.aplicarPreferencia(tema));
     this.cargar();
   }
 
@@ -91,6 +98,9 @@ export class PerfilComponent implements OnInit {
       .subscribe({
         next: (perfil) => {
           this.aplicarPerfil(perfil);
+          this.theme.establecerPreferencia(perfil.tema);
+          this.form.markAsPristine();
+          this.form.markAsUntouched();
           const usuario = this.auth.usuario();
           if (usuario) {
             this.auth.actualizarUsuario({
@@ -152,6 +162,56 @@ export class PerfilComponent implements OnInit {
     const nombre = this.form.controls.nombre.value.trim();
     const username = this.perfil()?.username ?? this.auth.usuario()?.username ?? '?';
     return (nombre || username).charAt(0).toUpperCase();
+  }
+
+  etiquetaTema(tema: string): string {
+    if (tema === 'claro') {
+      return 'Claro';
+    }
+    return tema === 'oscuro' ? 'Oscuro' : 'Sistema';
+  }
+
+  alternarContrasena(campo: 'actual' | 'nueva'): void {
+    if (campo === 'actual') {
+      this.verContrasenaActual.update((visible) => !visible);
+      return;
+    }
+    this.verContrasenaNueva.update((visible) => !visible);
+  }
+
+  fuerzaContrasena(): number {
+    const valor = this.passwordForm.controls.contrasenaNueva.value;
+    if (!valor) {
+      return 0;
+    }
+    let fuerza = valor.length >= 8 ? 1 : 0;
+    fuerza += valor.length >= 12 ? 1 : 0;
+    fuerza += /[A-ZÁÉÍÓÚÑ]/.test(valor) || /\d/.test(valor) ? 1 : 0;
+    fuerza += /[^A-Za-z0-9]/.test(valor) ? 1 : 0;
+    return Math.min(fuerza, 4);
+  }
+
+  etiquetaFuerza(): string {
+    return ['Sin definir', 'Baja', 'Media', 'Buena', 'Excelente'][this.fuerzaContrasena()];
+  }
+
+  descartarCambios(): void {
+    const perfil = this.perfil();
+    if (perfil) {
+      this.aplicarPerfil(perfil);
+    } else {
+      this.form.reset({
+        nombre: '',
+        bio: '',
+        avatarUrl: '',
+        tema: 'claro',
+        idioma: 'es',
+        notificacionesActivas: true,
+      });
+    }
+    this.theme.aplicarPreferencia(this.perfil()?.tema ?? 'sistema');
+    this.form.markAsPristine();
+    this.form.markAsUntouched();
   }
 
   private aplicarPerfil(perfil: Perfil): void {

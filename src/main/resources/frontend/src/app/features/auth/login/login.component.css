@@ -179,6 +179,11 @@
 .password-toggle svg {
   width: 1.15rem;
   height: 1.15rem;
+  transition: transform 280ms var(--ease-spring);
+}
+
+.password-toggle:hover svg {
+  transform: scale(1.12) rotate(-6deg);
 }
 
 .login-submit {

@@ -5,18 +5,54 @@
       <h1>Usuarios y roles</h1>
       <p class="muted">Alta de cuentas, asignacion de permisos y activacion de usuarios.</p>
     </div>
-    <a class="btn" routerLink="/productos">Volver al catalogo</a>
+    <div class="header-actions">
+      <button class="btn btn-sm" type="button" (click)="cargar()">Actualizar</button>
+      <a class="btn" routerLink="/productos">Volver al catalogo</a>
+    </div>
   </header>
 
   @if (error()) {
     <div class="alert alert-error">{{ error() }}</div>
   }
 
+  <div class="panel-stats">
+    <article class="stat-card">
+      <span class="stat-label">Usuarios</span>
+      @for (valor of [usuarios().length]; track valor) {
+        <strong class="stat-value stat-value-reveal">{{ valor }}</strong>
+      }
+      <span class="stat-hint">Cuentas registradas</span>
+    </article>
+    <article class="stat-card accent-emerald">
+      <span class="stat-label">Activos</span>
+      @for (valor of [totalActivos()]; track valor) {
+        <strong class="stat-value stat-value-reveal">{{ valor }}</strong>
+      }
+      <span class="stat-hint">Pueden iniciar sesion</span>
+    </article>
+    <article class="stat-card accent-violet">
+      <span class="stat-label">Administradores</span>
+      @for (valor of [totalAdmins()]; track valor) {
+        <strong class="stat-value stat-value-reveal">{{ valor }}</strong>
+      }
+      <span class="stat-hint">Acceso total al sistema</span>
+    </article>
+    <article class="stat-card accent-amber">
+      <span class="stat-label">Vendedores</span>
+      @for (valor of [totalVendedores()]; track valor) {
+        <strong class="stat-value stat-value-reveal">{{ valor }}</strong>
+      }
+      <span class="stat-hint">Gestionan su catalogo</span>
+    </article>
+  </div>
+
   <div class="admin-layout">
     <form class="card form" [formGroup]="crearForm" (ngSubmit)="crear()" novalidate>
-      <div>
-        <h2>Nuevo usuario</h2>
-        <p class="muted">Define el acceso inicial y el rol asignado.</p>
+      <div class="section-heading">
+        <div>
+          <h2>Nuevo usuario</h2>
+          <p class="muted">Define el acceso inicial y el rol asignado.</p>
+        </div>
       </div>
 
       <label class="field">
@@ -49,8 +85,9 @@
         </select>
       </label>
 
-      <label class="checkbox">
+      <label class="toggle">
         <input type="checkbox" formControlName="enabled" />
+        <span class="toggle-track" aria-hidden="true"></span>
         <span>Cuenta activa</span>
       </label>
 
@@ -62,14 +99,27 @@
     </form>
 
     <section class="card roles-card">
-      <h2>Perfiles de acceso</h2>
-      <p class="muted">Los permisos se aplican en todo el sistema.</p>
+      <div class="section-heading">
+        <div>
+          <h2>Perfiles de acceso</h2>
+          <p class="muted">Los permisos se aplican en todo el sistema.</p>
+        </div>
+      </div>
       <ul class="roles-list">
         @for (rol of roles(); track rol.nombre) {
-          <li>
+          <li
+            class="role-accent"
+            [class.accent-admin]="rol.nombre === 'ADMIN'"
+            [class.accent-vendedor]="rol.nombre === 'VENDEDOR'"
+            [class.accent-user]="rol.nombre === 'USER'"
+          >
             <strong>{{ rol.nombre }}</strong>
             <span>{{ rol.descripcion }}</span>
-            <small>{{ rol.permisos.join(' · ') }}</small>
+            <div class="role-permissions">
+              @for (permiso of rol.permisos; track permiso) {
+                <span class="permission-chip">{{ permiso }}</span>
+              }
+            </div>
           </li>
         } @empty {
           <li class="muted">No hay roles disponibles.</li>
@@ -78,8 +128,38 @@
     </section>
   </div>
 
-  <section class="page">
-    <h2>Cuentas registradas</h2>
+  <section class="panel-section">
+    <div class="section-heading">
+      <h2>Cuentas registradas</h2>
+      <span class="count-note">{{ usuariosFiltrados().length }} de {{ usuarios().length }}</span>
+    </div>
+
+    <div class="filter-bar">
+      <div class="search-field">
+        <svg
+          class="search-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.6-3.6" />
+        </svg>
+        <input
+          class="input"
+          type="search"
+          placeholder="Buscar usuario..."
+          aria-label="Buscar usuario"
+          [value]="busqueda()"
+          (input)="onBusqueda($any($event.target).value)"
+        />
+      </div>
+      <span class="count-note">Filtra por usuario o nombre visible</span>
+    </div>
+
     @if (cargando()) {
       <div class="state-box">Cargando usuarios...</div>
     } @else {
@@ -94,13 +174,18 @@
             </tr>
           </thead>
           <tbody>
-            @for (usuario of usuarios(); track usuario.id) {
-              <tr>
+            @for (usuario of usuariosFiltrados(); track usuario.id) {
+              <tr [class.editing]="editandoId() === usuario.id">
                 <td>
-                  <strong>{{ usuario.username }}</strong>
-                  @if (usuario.nombre) {
-                    <small class="muted block">{{ usuario.nombre }}</small>
-                  }
+                  <div class="cell-user">
+                    <span class="table-avatar">{{ inicial(usuario.username) }}</span>
+                    <span>
+                      <strong>{{ usuario.username }}</strong>
+                      @if (usuario.nombre) {
+                        <small class="muted block">{{ usuario.nombre }}</small>
+                      }
+                    </span>
+                  </div>
                 </td>
                 <td>
                   @if (editandoId() === usuario.id) {
@@ -110,18 +195,30 @@
                       }
                     </select>
                   } @else {
-                    <span class="rol">{{ usuario.rol }}</span>
+                    <span
+                      class="role-pill"
+                      [class.accent-admin]="usuario.rol === 'ADMIN'"
+                      [class.accent-vendedor]="usuario.rol === 'VENDEDOR'"
+                      [class.accent-user]="usuario.rol === 'USER'"
+                    >
+                      {{ usuario.rol }}
+                    </span>
                     <small class="muted block">{{ descripcionRol(usuario.rol) }}</small>
                   }
                 </td>
                 <td>
                   @if (editandoId() === usuario.id) {
-                    <label class="checkbox">
+                    <label class="toggle">
                       <input type="checkbox" [formControl]="editarForm.controls.enabled" />
+                      <span class="toggle-track" aria-hidden="true"></span>
                       <span>Activo</span>
                     </label>
                   } @else {
-                    <span [class.activo]="usuario.enabled" [class.inactivo]="!usuario.enabled">
+                    <span
+                      class="state-pill"
+                      [class.state-on]="usuario.enabled"
+                      [class.state-off]="!usuario.enabled"
+                    >
                       {{ usuario.enabled ? 'Activo' : 'Inactivo' }}
                     </span>
                   }
@@ -151,7 +248,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="4" class="muted">No hay usuarios registrados.</td>
+                <td colspan="4" class="muted">No hay usuarios que coincidan con la busqueda.</td>
               </tr>
             }
           </tbody>

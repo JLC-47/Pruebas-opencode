@@ -39,6 +39,14 @@
   font-size: 1.05rem;
   font-weight: 800;
   box-shadow: 0 8px 20px rgb(56 189 248 / 25%);
+  transition:
+    box-shadow 280ms ease,
+    transform 320ms var(--ease-spring);
+}
+
+.brand:hover .brand-logo {
+  box-shadow: 0 12px 26px rgb(56 189 248 / 38%);
+  transform: rotate(-8deg) scale(1.06);
 }
 
 .brand-text {
@@ -72,8 +80,13 @@
   padding: 0.45rem 0.85rem;
   text-decoration: none;
   transition:
-    background 150ms ease,
-    color 150ms ease;
+    background 180ms ease,
+    color 180ms ease,
+    transform 260ms var(--ease-spring);
+}
+
+.app-nav a:hover {
+  transform: translateY(-1px);
 }
 
 .app-nav a:hover,

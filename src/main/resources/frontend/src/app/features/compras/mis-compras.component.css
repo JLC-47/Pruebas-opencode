@@ -52,6 +52,14 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  transition:
+    box-shadow 240ms ease,
+    transform 240ms var(--ease-spring);
+}
+
+.order-card:hover .status-badge {
+  box-shadow: 0 6px 14px rgb(2 132 199 / 16%);
+  transform: translateY(-2px);
 }
 
 .status-completada {

@@ -21,15 +21,43 @@
       (keydown.enter)="recordarBusqueda($any($event.target).value)"
     />
 
+    <button
+      class="favorite-filter"
+      type="button"
+      [class.active]="soloFavoritos()"
+      (click)="cambiarFavoritos()"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+      </svg>
+      Favoritos
+      <span>{{ favoritos.cantidad() }}</span>
+    </button>
+
     <div class="sort-group">
       <span class="sort-label">Ordenar</span>
-      <button class="sort-chip" type="button" (click)="ordenar('nombre')">
+      <button
+        class="sort-chip"
+        type="button"
+        [class.active]="sort() === 'nombre'"
+        (click)="ordenar('nombre')"
+      >
         Nombre <span>{{ indicador('nombre') }}</span>
       </button>
-      <button class="sort-chip" type="button" (click)="ordenar('precio')">
+      <button
+        class="sort-chip"
+        type="button"
+        [class.active]="sort() === 'precio'"
+        (click)="ordenar('precio')"
+      >
         Precio <span>{{ indicador('precio') }}</span>
       </button>
-      <button class="sort-chip" type="button" (click)="ordenar('stock')">
+      <button
+        class="sort-chip"
+        type="button"
+        [class.active]="sort() === 'stock'"
+        (click)="ordenar('stock')"
+      >
         Stock <span>{{ indicador('stock') }}</span>
       </button>
     </div>
@@ -90,15 +118,23 @@
 
   @if (loading()) {
     <div class="state-box">Cargando productos...</div>
-  } @else if (productos().length === 0) {
+  } @else if (productosVisibles().length === 0) {
     <div class="state-box">
-      <strong>No hay productos para mostrar.</strong>
-      <span>Prueba con otra busqueda o crea un producto nuevo.</span>
+      <strong>
+        {{ soloFavoritos() ? 'Aun no tienes favoritos aqui.' : 'No hay productos para mostrar.' }}
+      </strong>
+      <span>
+        {{
+          soloFavoritos()
+            ? 'Marca el corazon de un producto para guardarlo.'
+            : 'Prueba con otra busqueda o crea un producto nuevo.'
+        }}
+      </span>
     </div>
   } @else {
     <div class="product-grid">
-      @for (producto of productos(); track producto.id) {
-        <article class="product-card">
+      @for (producto of productosVisibles(); track producto.id; let i = $index) {
+        <article class="product-card" [style.animation-delay.ms]="i * 55">
           <div [class]="'product-visual cat-' + categoriaSlug(producto)">
             <img
               class="product-image"
@@ -115,6 +151,21 @@
             >
               {{ stockTexto(producto) }}
             </span>
+            <button
+              class="favorite-button"
+              type="button"
+              [class.active]="favoritos.esFavorito(producto.id)"
+              [attr.aria-label]="
+                favoritos.esFavorito(producto.id)
+                  ? 'Quitar ' + producto.nombre + ' de favoritos'
+                  : 'Guardar ' + producto.nombre + ' en favoritos'
+              "
+              (click)="alternarFavorito(producto)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+              </svg>
+            </button>
           </div>
 
           <div class="product-body">
@@ -130,6 +181,9 @@
             </strong>
 
             <div class="product-actions">
+              <button class="btn btn-sm" type="button" (click)="verDetalle(producto)">
+                Ver detalle
+              </button>
               <button
                 class="btn btn-primary btn-sm"
                 type="button"
@@ -159,5 +213,60 @@
         Siguiente
       </button>
     </footer>
+  }
+
+  @if (detalle(); as producto) {
+    <div class="detail-overlay" (click)="cerrarDetalle()">
+      <aside class="detail-panel" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <button
+          class="detail-close"
+          type="button"
+          aria-label="Cerrar detalle"
+          (click)="cerrarDetalle()"
+        >
+          ×
+        </button>
+
+        @if (cargandoDetalle()) {
+          <div class="state-box">Cargando detalle...</div>
+        } @else {
+          <div [class]="'detail-visual cat-' + categoriaSlug(producto)">
+            <img
+              class="detail-image"
+              [src]="imagen(producto)"
+              [alt]="producto.nombre"
+              (error)="imagenFallback($event)"
+            />
+          </div>
+          <div class="detail-content">
+            <span class="eyebrow">{{ categoria(producto) }}</span>
+            <h2>{{ producto.nombre }}</h2>
+            <p class="muted">#{{ producto.id }} · {{ stockTexto(producto) }}</p>
+            @if (detalleError()) {
+              <div class="alert alert-error">{{ detalleError() }}</div>
+            }
+            <p class="detail-description">
+              {{ producto.descripcion || 'Este producto aun no tiene descripcion disponible.' }}
+            </p>
+            <strong class="detail-price">
+              {{ producto.precio | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+            </strong>
+            <div class="detail-actions">
+              <button
+                class="btn btn-primary"
+                type="button"
+                [disabled]="producto.stock <= 0"
+                (click)="agregar(producto); cerrarDetalle()"
+              >
+                {{ producto.stock <= 0 ? 'Agotado' : 'Agregar al carrito' }}
+              </button>
+              <button class="btn" type="button" (click)="alternarFavorito(producto)">
+                {{ favoritos.esFavorito(producto.id) ? 'Quitar de favoritos' : 'Guardar favorito' }}
+              </button>
+            </div>
+          </div>
+        }
+      </aside>
+    </div>
   }
 </section>

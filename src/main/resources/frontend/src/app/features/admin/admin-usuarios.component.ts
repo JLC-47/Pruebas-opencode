@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -50,6 +51,30 @@ export class AdminUsuariosComponent implements OnInit {
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
   readonly editandoId = signal<number | null>(null);
+  readonly accionandoId = signal<number | null>(null);
+  readonly busqueda = signal('');
+
+  readonly usuariosFiltrados = computed(() => {
+    const termino = this.busqueda().trim().toLowerCase();
+    if (!termino) {
+      return this.usuarios();
+    }
+    return this.usuarios().filter(
+      (usuario) =>
+        usuario.username.toLowerCase().includes(termino) ||
+        (usuario.nombre ?? '').toLowerCase().includes(termino),
+    );
+  });
+
+  readonly totalActivos = computed(
+    () => this.usuarios().filter((usuario) => usuario.enabled).length,
+  );
+  readonly totalAdmins = computed(
+    () => this.usuarios().filter((usuario) => usuario.rol === 'ADMIN').length,
+  );
+  readonly totalVendedores = computed(
+    () => this.usuarios().filter((usuario) => usuario.rol === 'VENDEDOR').length,
+  );
 
   ngOnInit(): void {
     this.cargar();
@@ -148,6 +173,64 @@ export class AdminUsuariosComponent implements OnInit {
       });
   }
 
+  cambiarRol(usuario: UsuarioAdmin, rol: RolNombre): void {
+    if (rol === usuario.rol || this.accionandoId() !== null) {
+      return;
+    }
+
+    this.accionandoId.set(usuario.id);
+    this.error.set(null);
+
+    this.adminService
+      .cambiarRol(usuario.id, rol)
+      .pipe(
+        finalize(() => this.accionandoId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (actualizado) => {
+          this.reemplazarUsuario(actualizado);
+          this.notification.exito(
+            'Rol actualizado',
+            `${usuario.username} ahora tiene el rol ${actualizado.rol}.`,
+          );
+        },
+        error: (error: Error) => {
+          this.error.set(error.message);
+          this.notification.error('No se pudo cambiar el rol', error.message);
+        },
+      });
+  }
+
+  cambiarEstado(usuario: UsuarioAdmin, enabled: boolean): void {
+    if (enabled === usuario.enabled || this.accionandoId() !== null) {
+      return;
+    }
+
+    this.accionandoId.set(usuario.id);
+    this.error.set(null);
+
+    this.adminService
+      .cambiarEstado(usuario.id, enabled)
+      .pipe(
+        finalize(() => this.accionandoId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (actualizado) => {
+          this.reemplazarUsuario(actualizado);
+          this.notification.exito(
+            actualizado.enabled ? 'Usuario activado' : 'Usuario desactivado',
+            `${usuario.username} ${actualizado.enabled ? 'ya puede iniciar sesion.' : 'ya no puede iniciar sesion.'}`,
+          );
+        },
+        error: (error: Error) => {
+          this.error.set(error.message);
+          this.notification.error('No se pudo cambiar el estado', error.message);
+        },
+      });
+  }
+
   async eliminar(usuario: UsuarioAdmin): Promise<void> {
     const confirmado = await this.confirmDialog.confirmar({
       titulo: 'Eliminar usuario',
@@ -180,7 +263,21 @@ export class AdminUsuariosComponent implements OnInit {
       });
   }
 
+  private reemplazarUsuario(actualizado: UsuarioAdmin): void {
+    this.usuarios.update((usuarios) =>
+      usuarios.map((usuario) => (usuario.id === actualizado.id ? actualizado : usuario)),
+    );
+  }
+
   descripcionRol(rol: RolNombre): string {
     return this.roles().find((item) => item.nombre === rol)?.descripcion ?? rol;
+  }
+
+  onBusqueda(valor: string): void {
+    this.busqueda.set(valor);
+  }
+
+  inicial(username: string): string {
+    return username.charAt(0).toUpperCase();
   }
 }

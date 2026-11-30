@@ -6,6 +6,7 @@ import { Perfil } from '../../core/models/perfil.model';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { PerfilService } from '../../core/services/perfil.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { PerfilComponent } from './perfil.component';
 
 const perfil: Perfil = {
@@ -35,6 +36,10 @@ describe('PerfilComponent', () => {
     exito: ReturnType<typeof vi.fn>;
     error: ReturnType<typeof vi.fn>;
   };
+  let themeMock: {
+    aplicarPreferencia: ReturnType<typeof vi.fn>;
+    establecerPreferencia: ReturnType<typeof vi.fn>;
+  };
 
   async function configurar() {
     perfilMock = {
@@ -47,6 +52,7 @@ describe('PerfilComponent', () => {
       actualizarUsuario: vi.fn(),
     };
     notificationMock = { exito: vi.fn(), error: vi.fn() };
+    themeMock = { aplicarPreferencia: vi.fn(), establecerPreferencia: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [PerfilComponent],
@@ -55,6 +61,7 @@ describe('PerfilComponent', () => {
         { provide: PerfilService, useValue: perfilMock },
         { provide: AuthService, useValue: authMock },
         { provide: NotificationService, useValue: notificationMock },
+        { provide: ThemeService, useValue: themeMock },
       ],
     }).compileComponents();
 
@@ -75,6 +82,16 @@ describe('PerfilComponent', () => {
       idioma: 'es',
       notificacionesActivas: true,
     });
+    expect(themeMock.aplicarPreferencia).toHaveBeenCalledWith('claro');
+  });
+
+  it('aplica el tema en vivo al cambiar la preferencia', async () => {
+    const { fixture, componente } = await configurar();
+    fixture.detectChanges();
+
+    componente.form.controls.tema.setValue('oscuro');
+
+    expect(themeMock.aplicarPreferencia).toHaveBeenCalledWith('oscuro');
   });
 
   it('guarda las preferencias y actualiza la sesion', async () => {
@@ -95,6 +112,7 @@ describe('PerfilComponent', () => {
     expect(authMock.actualizarUsuario).toHaveBeenCalledWith(
       expect.objectContaining({ tema: 'claro', nombre: 'Cliente Ejemplo' }),
     );
+    expect(themeMock.establecerPreferencia).toHaveBeenCalledWith('claro');
     expect(notificationMock.exito).toHaveBeenCalled();
   });
 
@@ -125,6 +143,33 @@ describe('PerfilComponent', () => {
     });
     expect(componente.passwordForm.controls.contrasenaNueva.value).toBe('');
     expect(notificationMock.exito).toHaveBeenCalled();
+  });
+
+  it('descarta los cambios sin guardar y restaura el perfil', async () => {
+    const { fixture, componente } = await configurar();
+    fixture.detectChanges();
+
+    componente.form.patchValue({ nombre: 'Otro nombre', tema: 'oscuro' });
+    componente.form.markAsDirty();
+    expect(componente.form.dirty).toBe(true);
+
+    componente.descartarCambios();
+
+    expect(componente.form.controls.nombre.value).toBe('Cliente Ejemplo');
+    expect(componente.form.controls.tema.value).toBe('claro');
+    expect(componente.form.dirty).toBe(false);
+  });
+
+  it('calcula la seguridad de la contrasena nueva', async () => {
+    const { fixture, componente } = await configurar();
+    fixture.detectChanges();
+
+    expect(componente.fuerzaContrasena()).toBe(0);
+
+    componente.passwordForm.controls.contrasenaNueva.setValue('claveLarga123!');
+
+    expect(componente.fuerzaContrasena()).toBe(4);
+    expect(componente.etiquetaFuerza()).toBe('Excelente');
   });
 
   it('muestra el error cuando no se puede cargar el perfil', async () => {

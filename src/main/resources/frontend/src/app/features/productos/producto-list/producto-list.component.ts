@@ -15,6 +15,7 @@ import { Producto } from '../../../core/models/producto.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { CartService } from '../../../core/services/cart.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
+import { FavoritosService } from '../../../core/services/favoritos.service';
 import { HistorialBusquedaService } from '../../../core/services/historial-busqueda.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ProductoService } from '../../../core/services/producto.service';
@@ -33,6 +34,7 @@ export class ProductoListComponent implements OnInit {
   private readonly notification = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly historial = inject(HistorialBusquedaService);
+  readonly favoritos = inject(FavoritosService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly busqueda$ = new Subject<string>();
 
@@ -52,6 +54,17 @@ export class ProductoListComponent implements OnInit {
   readonly sort = signal('id');
   readonly direction = signal<'asc' | 'desc'>('asc');
   readonly busqueda = signal('');
+  readonly soloFavoritos = signal(false);
+  readonly detalle = signal<Producto | null>(null);
+  readonly cargandoDetalle = signal(false);
+  readonly detalleError = signal<string | null>(null);
+
+  readonly productosVisibles = computed(() => {
+    const productos = this.productos();
+    return this.soloFavoritos()
+      ? productos.filter((producto) => this.favoritos.esFavorito(producto.id))
+      : productos;
+  });
 
   ngOnInit(): void {
     this.busqueda$
@@ -155,6 +168,42 @@ export class ProductoListComponent implements OnInit {
   cambiarPagina(delta: number): void {
     this.page.update((page) => page + delta);
     this.cargar();
+  }
+
+  alternarFavorito(producto: Producto): void {
+    const agregado = this.favoritos.alternar(producto.id);
+    this.notification.info(
+      agregado ? 'Agregado a favoritos' : 'Quitado de favoritos',
+      agregado
+        ? `${producto.nombre} quedo guardado para la proxima visita.`
+        : `${producto.nombre} ya no esta en favoritos.`,
+    );
+  }
+
+  cambiarFavoritos(): void {
+    this.soloFavoritos.update((activo) => !activo);
+  }
+
+  verDetalle(producto: Producto): void {
+    this.detalle.set(producto);
+    this.detalleError.set(null);
+    this.cargandoDetalle.set(true);
+
+    this.productoService
+      .obtener(producto.id)
+      .pipe(
+        finalize(() => this.cargandoDetalle.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (actualizado) => this.detalle.set(actualizado),
+        error: (error: Error) => this.detalleError.set(error.message),
+      });
+  }
+
+  cerrarDetalle(): void {
+    this.detalle.set(null);
+    this.detalleError.set(null);
   }
 
   agregar(producto: Producto): void {

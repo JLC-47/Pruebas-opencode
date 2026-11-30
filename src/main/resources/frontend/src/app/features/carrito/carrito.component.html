@@ -21,8 +21,8 @@
   } @else {
     <div class="cart-layout">
       <div class="cart-items">
-        @for (item of cart.items(); track item.producto.id) {
-          <article class="cart-item">
+        @for (item of cart.items(); track item.producto.id; let i = $index) {
+          <article class="cart-item" [style.animation-delay.ms]="i * 60">
             <div class="item-thumb">{{ inicial(item) }}</div>
             <div class="item-info">
               <span class="category">{{ categoria(item) }}</span>
